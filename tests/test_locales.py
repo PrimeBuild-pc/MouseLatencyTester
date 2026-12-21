@@ -13,7 +13,8 @@ import pytest
 from latency_tester import i18n
 
 PLACEHOLDER_RE = re.compile(r"\{(\w+)\}")
-REQUIRED = ("en", "it", "de", "es", "fr", "ja", "ru", "zh")
+REQUIRED = ("en", "vi", "zh-TW", "zh", "ru", "fr", "de", "he", "ko", "es", "ja", "pl",
+            "pt-BR", "tr", "ar", "id", "it", "fa", "hu", "uk")
 
 LOCALE_CODES = sorted(i18n.TRANSLATIONS)
 ENGLISH = i18n.TRANSLATIONS["en"]
@@ -107,3 +108,20 @@ def test_switching_through_every_language_works():
         seen.add(translator("tab.live"))
     # Languages should not all render identically.
     assert len(seen) > 1
+
+
+@pytest.mark.parametrize("tag, code", [
+    ("zh_TW", "zh-TW"), ("zh_HK", "zh-TW"), ("zh-Hant-CN", "zh-TW"),
+    ("zh_CN", "zh"), ("zh_SG", "zh"), ("zh-Hans-HK", "zh"),
+    ("pt_PT", "pt-BR"), ("iw_IL", "he"), ("in_ID", "id"),
+    ("fa_IR", "fa"), ("uk_UA.UTF-8", "uk"), ("sv_SE", "en"), ("", "en"),
+])
+def test_system_locale_tags_map_to_shipped_languages(tag, code):
+    assert i18n.match_language(tag) == code
+
+
+def test_right_to_left_text_gets_embedding_marks_only_in_rtl_languages():
+    translator = i18n.Translator("he")
+    assert translator("tab.devices").startswith(i18n.BIDI_MARKS[0])
+    translator.set_language("en")
+    assert translator("tab.devices") == "Devices"

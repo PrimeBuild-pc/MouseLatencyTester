@@ -3,9 +3,6 @@
 Tk has no flow-direction switch, so the finished widget tree is mirrored in one
 pass: pack sides, grid columns, sticky, padding, anchors and justification.
 Charts, numbers, paths and protocol tokens stay left-to-right.
-
-Matplotlib neither reorders nor joins right-to-left text, hence
-:func:`chart_text`.
 """
 
 from __future__ import annotations
@@ -89,13 +86,9 @@ def _mirror_options(widget: tk.Misc) -> None:
 
 
 def chart_text(text: str) -> str:
-    """Prepare a label for Matplotlib."""
-    text = text.translate({ord(mark): None for mark in BIDI_MARKS})
-    if not translator.is_rtl:
-        return text
-    try:
-        from arabic_reshaper import reshape
-        from bidi.algorithm import get_display
-    except ImportError:     # source checkout without the extra: unjoined text
-        return text
-    return "\n".join(get_display(reshape(line)) for line in text.split("\n"))
+    """Prepare a label for Matplotlib, which orders and joins the text itself.
+
+    shortcut: Matplotlib older than 3.11 (Python 3.10 installs) draws
+    right-to-left chart labels unshaped; nothing to do here once 3.10 is gone.
+    """
+    return text.translate({ord(mark): None for mark in BIDI_MARKS})

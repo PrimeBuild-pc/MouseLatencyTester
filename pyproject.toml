@@ -19,7 +19,8 @@ classifiers = [
 dependencies = [
     "pyserial>=3.5",
     "pynput>=1.7.6",
-    "matplotlib>=3.7",
+    "matplotlib>=3.11; python_version >= '3.11'",
+    "matplotlib>=3.7; python_version < '3.11'",
 ]
 
 [project.optional-dependencies]
