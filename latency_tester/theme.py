@@ -281,3 +281,21 @@ def series_style(index: int, palette: Palette) -> dict:
         "linestyle": SERIES_LINESTYLES[index % len(SERIES_LINESTYLES)],
         "marker": SERIES_MARKERS[index % len(SERIES_MARKERS)],
     }
+
+
+#: System fonts Matplotlib falls back through, glyph by glyph.  Han characters
+#: are drawn differently per language, so the matching font goes first.
+_CHART_FONTS = ("Segoe UI", "DejaVu Sans", "Microsoft YaHei",
+                "Microsoft JhengHei", "Yu Gothic", "Malgun Gothic")
+_FIRST_FONT = {"zh": "Microsoft YaHei", "zh-TW": "Microsoft JhengHei",
+               "ja": "Yu Gothic", "ko": "Malgun Gothic"}
+
+
+def chart_fonts(language: str) -> list[str]:
+    """The installed subset of the chart fonts, best one for ``language`` first."""
+    from matplotlib import font_manager
+
+    installed = {font.name for font in font_manager.fontManager.ttflist}
+    first = _FIRST_FONT.get(language)
+    order = ([first] if first else []) + [f for f in _CHART_FONTS if f != first]
+    return [name for name in order if name in installed]

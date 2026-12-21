@@ -1,7 +1,14 @@
 """Shared UI choice lists and the measurement-mode identifiers."""
 
 POLLING_RATES = ("125", "250", "500", "1000", "2000", "4000", "8000")
-CONNECTION_MODES = ("Wireless", "Wired", "Bluetooth", "Altro")
+CONNECTION_MODES = ("Wireless", "Wired", "Bluetooth", "Other")
+#: Label key per stored value.  "Altro" is what older builds stored for "Other".
+CONNECTION_LABELS = {
+    "Wireless": "live.conn_wireless",
+    "Wired": "live.conn_wired",
+    "Other": "live.conn_other",
+    "Altro": "live.conn_other",
+}
 
 #: Stored verbatim in ``runs.mode``.  Never translated, never renamed: archived
 #: runs are matched against these strings.

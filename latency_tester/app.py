@@ -19,9 +19,12 @@ from .constants import (FRAME_CAP_AUTO, FRAME_CAP_FALLBACK, MEASUREMENT_MODES,
 from .database import LatencyDB
 from .demo import PORT_NAME as DEMO_PORT
 from .demo import DemoDevice
+from .i18n import BIDI_MARKS, system_language
 from .i18n import translator as tr
+from .rtl import mirror
 from .settings import Settings
 from .stats import compute_stats, fmt_ms
+from .widgets import conn_label, conn_value
 
 log = logging.getLogger(__name__)
 
@@ -45,7 +48,7 @@ class LatencyTesterApp:
         self.root = root
 
         self.settings = Settings()
-        tr.set_language(self.settings.get("language"))
+        tr.set_language(self.settings.get("language") or system_language())
         self.palette = theme.resolve(self.settings.get("theme"))
 
         self.db = LatencyDB(self.settings.db_path)
@@ -95,7 +98,7 @@ class LatencyTesterApp:
         self.port_var = tk.StringVar()
         self.connection_var = tk.StringVar(value=tr("conn.disconnected"))
         self.firmware_var = tk.StringVar(value="—")
-        self.state_var = tk.StringVar(value="READY")
+        self.state_var = tk.StringVar(value=tr("state.ready"))
         self.cal_var = tk.StringVar(value="0 µs")
         self.light_var = tk.StringVar(value="—")
         self.skipped_var = tk.StringVar(value="0")
@@ -115,7 +118,7 @@ class LatencyTesterApp:
         self.device_var = tk.StringVar()
         self.run_name_var = tk.StringVar()
         self.polling_var = tk.StringVar(value=str(s.get("last_polling_rate")))
-        self.mode_var = tk.StringVar(value=str(s.get("last_connection_mode")))
+        self.mode_var = tk.StringVar(value=conn_label(str(s.get("last_connection_mode"))))
         self.dpi_var = tk.StringVar(value=str(s.get("last_dpi") or ""))
         self.mouse_fw_var = tk.StringVar()
         self.debounce_var = tk.StringVar()
@@ -152,6 +155,8 @@ class LatencyTesterApp:
     # ================================================================ shell ==
     def _build_shell(self) -> None:
         theme.apply(self.root, self.palette)
+        ttk.Style(self.root).configure(
+            "TNotebook", tabposition="ne" if tr.is_rtl else "nw")
         self.root.title(f"{tr('app.title')} v{__version__}")
         geometry = str(self.settings.get("window_geometry") or "")
         self.root.geometry(geometry if geometry else "1380x900")
@@ -181,16 +186,20 @@ class LatencyTesterApp:
         self.devices_view = DevicesView(self.notebook, self)
         self.preferences_view = PreferencesView(self.notebook, self)
 
-        self.notebook.add(self.live_view, text=tr("tab.live"))
-        self.notebook.add(self.sessions_view, text=tr("tab.sessions"))
-        self.notebook.add(self.compare_view, text=tr("tab.compare"))
-        self.notebook.add(self.devices_view, text=tr("tab.devices"))
-        self.notebook.add(self.preferences_view, text=tr("tab.settings"))
+        tabs = [(self.live_view, "tab.live"),
+                (self.sessions_view, "tab.sessions"),
+                (self.compare_view, "tab.compare"),
+                (self.devices_view, "tab.devices"),
+                (self.preferences_view, "tab.settings")]
+        for view, key in reversed(tabs) if tr.is_rtl else tabs:
+            self.notebook.add(view, text=tr(key))
+        self.notebook.select(self.live_view)
 
         self.refresh_devices()
         self.refresh_sessions()
         self._update_metrics()
         self._update_connection_labels()
+        mirror(self.shell)
 
     def _build_connection_bar(self, parent: ttk.Frame) -> None:
         bar = ttk.LabelFrame(parent, text=f" {tr('conn.title')} ", padding=10)
@@ -370,7 +379,7 @@ class LatencyTesterApp:
     def calibrate(self) -> None:
         if not self.serial.connected or self.serial.calibrating or self.test_mode:
             return
-        self.state_var.set("CALIBRATING")
+        self.state_var.set(tr("photon.calibrating_state"))
         self.log(tr("log.calibrating"))
         if self.serial.start_calibration():
             self.root.after(800, self._calibration_ready)
@@ -646,7 +655,8 @@ class LatencyTesterApp:
         if self.mode_var.get().strip():
             bits.append(self.mode_var.get().strip())
         bits.append(datetime.now().strftime("%Y-%m-%d %H-%M"))
-        return " - ".join(bits)
+        return " - ".join(bits).translate(
+            {ord(mark): None for mark in BIDI_MARKS})
 
     def current_metadata(self) -> dict:
         device_name = self.device_var.get().strip()
@@ -661,7 +671,7 @@ class LatencyTesterApp:
             "device_id": device_id,
             "name": name,
             "polling_rate_hz": _as_int(self.polling_var.get()),
-            "connection_mode": self.mode_var.get().strip(),
+            "connection_mode": conn_value(self.mode_var.get().strip()),
             "dpi": _as_int(self.dpi_var.get()),
             "mouse_firmware": self.mouse_fw_var.get().strip(),
             "debounce_setting": self.debounce_var.get().strip(),
@@ -733,9 +743,9 @@ class LatencyTesterApp:
         device = self.db.get_device(run["device_id"])
         if device:
             self.device_var.set(device["name"])
-        self.run_name_var.set(f"{run['name']} (copy)")
+        self.run_name_var.set(tr("dlg.copy_name", name=run["name"]))
         self.polling_var.set(str(run["polling_rate_hz"] or ""))
-        self.mode_var.set(run["connection_mode"] or "")
+        self.mode_var.set(conn_label(run["connection_mode"] or ""))
         self.dpi_var.set(str(run["dpi"] or ""))
         self.mouse_fw_var.set(run["mouse_firmware"] or "")
         self.debounce_var.set(run["debounce_setting"] or "")
@@ -747,7 +757,7 @@ class LatencyTesterApp:
     def remember_last_run_settings(self) -> None:
         self.settings.update(
             last_polling_rate=self.polling_var.get().strip(),
-            last_connection_mode=self.mode_var.get().strip(),
+            last_connection_mode=conn_value(self.mode_var.get().strip()),
             last_dpi=self.dpi_var.get().strip(),
             target_samples=self.target_samples(),
             auto_reset_on_test=bool(self.auto_reset_var.get()),
@@ -837,7 +847,7 @@ class LatencyTesterApp:
         self.current_samples.append(sample)
         self.session_saved = False
         self._update_metrics()
-        self.state_var.set("PHOTON" if self.photon_mode else "READY")
+        self.state_var.set(tr("mode.short_photon") if self.photon_mode else tr("state.ready"))
 
         if self.test_mode and self.test_sample_count() >= self.target_samples():
             self.test_complete = True
@@ -910,22 +920,22 @@ class LatencyTesterApp:
                         bright=payload["bright"], threshold=payload["threshold"]))
 
         elif kind == "optical_timeout":
-            self.state_var.set("OPT T/O")
+            self.state_var.set(tr("state.optical_timeout"))
             self.log(tr("log.optical_timeout"))
 
         elif kind == "optical_error":
-            self.state_var.set("OPT ERR")
+            self.state_var.set(tr("state.optical_error"))
             self.log(tr("log.optical_error", reason=payload))
 
         elif kind == "optical_drop":
             self.log(tr("log.optical_drop", value=fmt_ms(payload)))
 
         elif kind == "photon_on":
-            self.state_var.set("PHOTON")
+            self.state_var.set(tr("mode.short_photon"))
             self.log(tr("log.photon_on"))
 
         elif kind == "photon_off":
-            self.state_var.set("READY")
+            self.state_var.set(tr("state.ready"))
             self.log(tr("log.photon_off"))
 
         elif kind == "stats":
@@ -933,12 +943,12 @@ class LatencyTesterApp:
 
         elif kind == "cal_ok":
             self.cal_var.set(f"{payload['calib']} µs")
-            self.state_var.set("READY")
+            self.state_var.set(tr("state.ready"))
             self.log(tr("log.calibrated", calib=payload["calib"],
                         samples=payload["samples"], avg=payload["avg_rt"]))
 
         elif kind == "cal_fail":
-            self.state_var.set("CAL FAIL")
+            self.state_var.set(tr("state.calib_failed"))
             self.log(tr("log.calib_failed"))
 
         elif kind == "light":
@@ -952,7 +962,7 @@ class LatencyTesterApp:
 
         elif kind == "reset":
             self.clear_samples()
-            self.state_var.set("READY")
+            self.state_var.set(tr("state.ready"))
             self.log(tr("log.reset"))
 
         elif kind == "skip_oled":
@@ -980,11 +990,11 @@ class LatencyTesterApp:
             self.log(tr("log.trig_unmatched"))
 
         elif kind == "testmode_on":
-            self.state_var.set("TEST MODE")
+            self.state_var.set(tr("test.title"))
             self.log(tr("log.testmode_on"))
 
         elif kind == "testmode_off":
-            self.state_var.set("READY")
+            self.state_var.set(tr("state.ready"))
             self.log(tr("log.testmode_off"))
 
         elif kind == "abort":
@@ -1009,10 +1019,10 @@ class LatencyTesterApp:
                             expected="/".join(SUPPORTED_FIRMWARE)))
 
         elif kind == "ready":
-            self.state_var.set("READY")
+            self.state_var.set(tr("state.ready"))
 
         elif kind == "timeout":
-            self.state_var.set("TIMEOUT")
+            self.state_var.set(tr("state.timeout"))
             self.log(payload)
 
         elif kind == "serial_error":

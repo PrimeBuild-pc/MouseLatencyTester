@@ -18,7 +18,7 @@ from ..i18n import translator as tr
 from ..protocol import CMD_LIGHT, CMD_STATS
 from ..theme import FONT_FAMILY, MONO_FAMILY
 from ..widgets import (SampleChart, attach_tooltip, form_row, info_row,
-                       metric_card, scrollable_column)
+                       metric_card, scrollable_column, conn_label)
 
 if TYPE_CHECKING:
     from ..app import LatencyTesterApp
@@ -232,7 +232,7 @@ class LiveView(ttk.Frame):
 
         form_row(box, 3, tr("live.connection_mode"),
                  ttk.Combobox(box, textvariable=self.app.mode_var,
-                              values=CONNECTION_MODES))
+                              values=[conn_label(v) for v in CONNECTION_MODES]))
         form_row(box, 4, tr("live.dpi"),
                  ttk.Entry(box, textvariable=self.app.dpi_var),
                  tr("tip.dpi"), palette)
@@ -413,7 +413,7 @@ class LiveView(ttk.Frame):
 
     def log(self, line: str) -> None:
         self.log_text.configure(state="normal")
-        self.log_text.insert("end", line + "\n")
+        self.log_text.insert("end", line + "\n", "rtl")
         # Keep the widget bounded: an all-night session must not grow forever.
         if int(self.log_text.index("end-1c").split(".")[0]) > 500:
             self.log_text.delete("1.0", "100.0")

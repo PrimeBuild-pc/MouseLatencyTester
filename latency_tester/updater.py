@@ -32,6 +32,7 @@ from typing import Callable
 from urllib.parse import urlparse
 
 from . import __version__
+from .i18n import translator as tr
 
 log = logging.getLogger(__name__)
 
@@ -95,9 +96,9 @@ def _check_url(url: str) -> str:
     """Reject anything that is not an https URL on a GitHub host."""
     parts = urlparse(url)
     if parts.scheme != "https":
-        raise UpdateError(f"refusing a non-HTTPS URL: {url}")
+        raise UpdateError(tr("update.err_scheme", url=url))
     if parts.hostname not in ALLOWED_HOSTS:
-        raise UpdateError(f"refusing an unexpected host: {parts.hostname}")
+        raise UpdateError(tr("update.err_host", host=parts.hostname))
     return url
 
 
@@ -127,16 +128,16 @@ def check_for_update(current: str = __version__) -> Release | None:
             payload = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
-            raise UpdateError("no published release was found") from exc
-        raise UpdateError(f"GitHub returned HTTP {exc.code}") from exc
+            raise UpdateError(tr("update.err_no_release")) from exc
+        raise UpdateError(tr("update.err_http", code=exc.code)) from exc
     except urllib.error.URLError as exc:
-        raise UpdateError(f"could not reach GitHub: {exc.reason}") from exc
+        raise UpdateError(tr("update.err_unreachable", reason=exc.reason)) from exc
     except (ValueError, TimeoutError) as exc:
-        raise UpdateError(f"unexpected response from GitHub: {exc}") from exc
+        raise UpdateError(tr("update.err_response", error=exc)) from exc
 
     tag = str(payload.get("tag_name") or "")
     if not parse_version(tag):
-        raise UpdateError(f"unrecognised release tag: {tag!r}")
+        raise UpdateError(tr("update.err_tag", tag=repr(tag)))
     if not is_newer(tag, current):
         return None
 
@@ -148,7 +149,7 @@ def check_for_update(current: str = __version__) -> Release | None:
         elif name == CHECKSUM_ASSET:
             checksums = asset
     if installer is None:
-        raise UpdateError("the release has no installer attached")
+        raise UpdateError(tr("update.err_no_installer"))
 
     version = ".".join(str(n) for n in parse_version(tag))  # type: ignore[arg-type]
     return Release(
@@ -190,7 +191,7 @@ def download(release: Release,
     and removes the partial file in that case.
     """
     if release.asset_size and release.asset_size > MAX_DOWNLOAD_BYTES:
-        raise UpdateError("the published installer is implausibly large")
+        raise UpdateError(tr("update.err_too_large"))
 
     target_dir = destination or Path(tempfile.mkdtemp(prefix="latency-tester-update-"))
     target_dir.mkdir(parents=True, exist_ok=True)
@@ -208,14 +209,14 @@ def download(release: Release,
                     break
                 done += len(chunk)
                 if done > MAX_DOWNLOAD_BYTES:
-                    raise UpdateError("the download exceeded the size limit")
+                    raise UpdateError(tr("update.err_limit"))
                 handle.write(chunk)
                 digest.update(chunk)
                 if progress:
                     progress(done, total)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         target.unlink(missing_ok=True)
-        raise UpdateError(f"the download failed: {exc}") from exc
+        raise UpdateError(tr("update.err_download", error=exc)) from exc
     except UpdateError:
         target.unlink(missing_ok=True)
         raise
@@ -224,20 +225,14 @@ def download(release: Release,
         expected = _expected_digest(release.checksums_url, release.asset_name)
         if expected is None:
             target.unlink(missing_ok=True)
-            raise UpdateError(
-                "the release does not publish a checksum for this file; "
-                "the update was cancelled")
+            raise UpdateError(tr("update.err_no_digest"))
         actual = digest.hexdigest()
         if actual != expected:
             target.unlink(missing_ok=True)
-            raise UpdateError(
-                "the downloaded file does not match the published SHA-256 and "
-                "was deleted. Do not install it.")
+            raise UpdateError(tr("update.err_mismatch"))
     else:
         target.unlink(missing_ok=True)
-        raise UpdateError(
-            f"the release publishes no {CHECKSUM_ASSET}; the update was "
-            "cancelled because the download could not be verified")
+        raise UpdateError(tr("update.err_no_checksums", file=CHECKSUM_ASSET))
 
     return target
 
@@ -249,9 +244,9 @@ def launch_installer(path: Path) -> None:
     replace its files.
     """
     if sys.platform != "win32":
-        raise UpdateError("automatic installation is only supported on Windows")
+        raise UpdateError(tr("update.err_not_windows"))
     if not path.is_file():
-        raise UpdateError("the downloaded installer is missing")
+        raise UpdateError(tr("update.err_missing"))
     try:
         # /SILENT keeps the progress window but skips the wizard pages; the
         # user already agreed in the app.
@@ -261,7 +256,7 @@ def launch_installer(path: Path) -> None:
             creationflags=getattr(subprocess, "DETACHED_PROCESS", 0),
         )
     except OSError as exc:
-        raise UpdateError(f"the installer could not be started: {exc}") from exc
+        raise UpdateError(tr("update.err_start", error=exc)) from exc
 
 
 def running_frozen() -> bool:

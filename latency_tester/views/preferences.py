@@ -16,7 +16,7 @@ from ..i18n import LANGUAGE_NAMES
 from ..i18n import translator as tr
 from ..protocol import PROTOCOL_VERSION
 from ..theme import THEMES
-from ..widgets import attach_tooltip, form_row
+from ..widgets import attach_tooltip, conn_label, conn_value, form_row
 
 if TYPE_CHECKING:
     from ..app import LatencyTesterApp
@@ -93,7 +93,9 @@ class PreferencesView(ttk.Frame):
         for code, name in LANGUAGE_NAMES.items():
             if name == chosen:
                 self.app.settings.set("language", code)
+                connection = conn_value(self.app.mode_var.get())
                 tr.set_language(code)
+                self.app.mode_var.set(conn_label(connection))
                 self.app.rebuild_ui()
                 return
 
@@ -284,10 +286,11 @@ class PreferencesView(ttk.Frame):
         database = self.app.db
         info = [
             f"{database.path}",
-            f"schema v{database.schema_version} · protocol v{PROTOCOL_VERSION}",
+            tr("settings.versions", schema=database.schema_version,
+               protocol=PROTOCOL_VERSION),
             f"{len(database.list_devices())} × {tr('tab.devices')} · "
             f"{len(database.list_runs())} × {tr('tab.sessions')} "
-            f"({database.count_demo_runs()} demo)",
+            f"({tr('settings.demo_count', count=database.count_demo_runs())})",
         ]
         for line in info:
             ttk.Label(box, text=line, style="Muted.TLabel",
@@ -350,9 +353,9 @@ class PreferencesView(ttk.Frame):
         lines = [
             f"{tr('app.title')} {__version__}",
             f"{tr('conn.firmware')}: {SUPPORTED_FIRMWARE} "
-            f"(protocol v{PROTOCOL_VERSION})",
+            f"({tr('settings.protocol', protocol=PROTOCOL_VERSION)})",
             f"{tr('settings.language')}: {LANGUAGE_NAMES.get(tr.language, tr.language)}",
-            f"Config: {self.app.settings.path}",
+            tr("settings.config", path=self.app.settings.path),
         ]
         for line in lines:
             ttk.Label(box, text=line, style="Muted.TLabel", wraplength=440,

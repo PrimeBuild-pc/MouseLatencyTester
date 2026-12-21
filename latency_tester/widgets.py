@@ -7,6 +7,8 @@ import tkinter as tk
 from tkinter import ttk
 from typing import Sequence
 
+from .constants import CONNECTION_LABELS
+from .i18n import translator as tr
 from .stats import compute_stats, fmt_ms, outlier_indices
 from .theme import FONT_FAMILY, Palette
 
@@ -53,7 +55,7 @@ class Tooltip:
         window.wm_overrideredirect(True)
         window.wm_geometry(f"+{x}+{y}")
         label = tk.Label(
-            window, text=self.text, justify="left", wraplength=320,
+            window, text=self.text, justify="right" if tr.is_rtl else "left", wraplength=320,
             background=self.palette.surface_alt, foreground=self.palette.fg,
             relief="solid", borderwidth=1, padx=8, pady=5,
             font=(FONT_FAMILY, 9),
@@ -178,8 +180,8 @@ class SampleChart(tk.Canvas):
         self.create_line(pad, height - pad, width - pad, height - pad, fill=p.border)
 
         for reference, colour, dash, text in (
-            (stats["median"], p.ok, (6, 4), f"MED {fmt_ms(stats['median'], 2)}"),
-            (stats["p95"], p.warn, (2, 4), f"P95 {fmt_ms(stats['p95'], 2)}"),
+            (stats["median"], p.ok, (6, 4), f"{tr('test.median')} {fmt_ms(stats['median'], 2)}"),
+            (stats["p95"], p.warn, (2, 4), f"{tr('test.p95')} {fmt_ms(stats['p95'], 2)}"),
         ):
             y = y_for(reference)
             self.create_line(pad, y, width - pad, y, fill=colour, dash=dash)
@@ -253,3 +255,15 @@ def scrollable_column(parent: tk.Misc, palette: Palette) -> tuple[ttk.Frame, ttk
                     if str(e.widget).startswith(str(canvas)) else None,
                     add="+")
     return outer, inner
+
+
+def conn_label(value: str) -> str:
+    """Translated name of a stored connection mode; free text passes through."""
+    key = CONNECTION_LABELS.get(value)
+    return tr(key) if key else value
+
+
+def conn_value(label: str) -> str:
+    """The value to store for what the connection box shows."""
+    return next((value for value in CONNECTION_LABELS
+                 if conn_label(value) == label), label)

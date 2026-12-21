@@ -24,6 +24,7 @@ import tkinter as tk
 from typing import TYPE_CHECKING
 
 from ..i18n import translator as tr
+from ..rtl import mirror
 from ..stats import compute_stats, fmt_ms
 from ..theme import FONT_FAMILY
 
@@ -115,6 +116,7 @@ class OpticalCalibrationWindow:
                  foreground="#c8c8c8").pack(side="left", padx=(12, 0))
 
         window.focus_force()
+        mirror(window)
 
     def show_calibrating(self, bright: bool) -> None:
         self._paint(bright)
@@ -247,6 +249,7 @@ class TestModeOverlay:
         window.focus_force()
         if self.photon:
             self._poll_click()
+        mirror(window)
 
     # ------------------------------------------------------------- optical --
 
