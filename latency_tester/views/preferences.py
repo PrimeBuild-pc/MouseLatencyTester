@@ -30,6 +30,11 @@ THEME_LABELS = {
 }
 
 
+_HELD_KEYS = ("state.ready", "state.timeout", "state.calib_failed",
+              "state.optical_timeout", "state.optical_error", "mode.short_photon",
+              "test.title", "photon.status_uncalibrated")
+
+
 class PreferencesView(ttk.Frame):
     def __init__(self, parent: tk.Misc, app: "LatencyTesterApp"):
         super().__init__(parent, padding=10)
@@ -94,8 +99,15 @@ class PreferencesView(ttk.Frame):
             if name == chosen:
                 self.app.settings.set("language", code)
                 connection = conn_value(self.app.mode_var.get())
+                # Translated values that outlive the rebuild: remember their
+                # keys while the old language can still be matched.
+                held = [(var, key)
+                        for var in (self.app.state_var, self.app.opt_status_var)
+                        for key in _HELD_KEYS if var.get() == tr(key)]
                 tr.set_language(code)
                 self.app.mode_var.set(conn_label(connection))
+                for var, key in held:
+                    var.set(tr(key))
                 self.app.rebuild_ui()
                 return
 

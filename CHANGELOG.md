@@ -8,6 +8,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Twelve interface languages (Vietnamese, Traditional Chinese, Hebrew, Korean, Polish, Brazilian Portuguese, Turkish, Arabic, Indonesian, Persian, Hungarian, Ukrainian), system language detection and right-to-left layout. Right-to-left chart labels need Matplotlib 3.11 (Python 3.11+).
 - **A frame cap on the optical target.** 30 / 60 / 120 / 240 / 360 / 500 /
   1000 fps, or *Monitor*, which follows the refresh rate Windows reports.
   Chosen per test in the optical panel. The target now changes only on a frame
