@@ -157,8 +157,9 @@ class Translator:
         """Set the direction of a translated or composed string (RTL only)."""
         if not self.is_rtl:
             return text
+        # Tk wraps without the embedding: the RLM keeps final punctuation in place.
         return "\n".join(
-            "\u202b" + _MEASURE.sub("\u202a\\g<0>\u202c", line) + "\u202c"
+            "\u202b" + _MEASURE.sub("\u202a\\g<0>\u202c", line) + "\u200f\u202c"
             if _RTL_CHARS.search(line) else line
             for line in text.split("\n"))
 

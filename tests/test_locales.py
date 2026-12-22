@@ -131,7 +131,7 @@ def test_composed_right_to_left_text_keeps_values_left_to_right():
     local = i18n.Translator("he")
     label = local("test.median")
     shown = local.line(f"{label} 7.577 ms")
-    assert shown == f"\u202b{label} \u202a7.577 ms\u202c\u202c"
+    assert shown == f"\u202b{label} \u202a7.577 ms\u202c\u200f\u202c"
     assert local.ltr("v1.3") == "\u202av1.3\u202c"
     local.set_language("en")
     assert local.line("Median 7.577 ms") == "Median 7.577 ms"
