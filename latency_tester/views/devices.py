@@ -41,7 +41,7 @@ class DevicesView(ttk.Frame):
             show="headings", selectmode="browse")
         for key, label, width in (
             ("name", "devices.name", 170), ("manufacturer", "devices.manufacturer", 110),
-            ("model", "devices.model", 130), ("runs", "tab.sessions", 70),
+            ("model", "devices.model", 130), ("runs", "tab.sessions", 100),
         ):
             self.tree.heading(key, text=tr(label))
             self.tree.column(key, width=width,

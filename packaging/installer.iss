@@ -58,9 +58,9 @@ RestartApplications=no
 AllowNoIcons=yes
 
 [Languages]
-; The application itself ships eight languages (including Chinese, which Inno
-; Setup has no official translation for); the installer wizard uses the seven
-; that are available and falls back to English otherwise.
+; The application ships twenty languages; the wizard offers those Inno Setup
+; has an official translation for (not Chinese, Vietnamese, Indonesian or
+; Persian) and falls back to English otherwise.
 Name: "english";  MessagesFile: "compiler:Default.isl"
 Name: "italian";  MessagesFile: "compiler:Languages\Italian.isl"
 Name: "german";   MessagesFile: "compiler:Languages\German.isl"
@@ -68,6 +68,14 @@ Name: "french";   MessagesFile: "compiler:Languages\French.isl"
 Name: "spanish";  MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 Name: "russian";  MessagesFile: "compiler:Languages\Russian.isl"
+Name: "arabic";  MessagesFile: "compiler:Languages\Arabic.isl"
+Name: "brazilianportuguese";  MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+Name: "hebrew";  MessagesFile: "compiler:Languages\Hebrew.isl"
+Name: "hungarian";  MessagesFile: "compiler:Languages\Hungarian.isl"
+Name: "korean";  MessagesFile: "compiler:Languages\Korean.isl"
+Name: "polish";  MessagesFile: "compiler:Languages\Polish.isl"
+Name: "turkish";  MessagesFile: "compiler:Languages\Turkish.isl"
+Name: "ukrainian";  MessagesFile: "compiler:Languages\Ukrainian.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

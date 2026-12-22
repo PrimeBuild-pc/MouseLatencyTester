@@ -27,6 +27,8 @@ def _flip_sticky(sticky: str) -> str:
     return sticky.translate(str.maketrans("ew", "we"))
 
 
+# shortcut: check/radio indicators and combobox arrows are not mirrored,
+# that needs custom ttk layouts; add them if RTL users ask.
 def mirror(widget: tk.Misc) -> None:
     """Mirror everything inside ``widget``.  No-op for left-to-right languages.
 
