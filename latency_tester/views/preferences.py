@@ -32,7 +32,7 @@ THEME_LABELS = {
 
 _HELD_KEYS = ("state.ready", "state.timeout", "state.calib_failed",
               "state.optical_timeout", "state.optical_error", "mode.short_photon",
-              "test.title", "photon.status_uncalibrated")
+              "test.title", "photon.calibrating_state")
 
 
 class PreferencesView(ttk.Frame):
@@ -101,13 +101,14 @@ class PreferencesView(ttk.Frame):
                 connection = conn_value(self.app.mode_var.get())
                 # Translated values that outlive the rebuild: remember their
                 # keys while the old language can still be matched.
-                held = [(var, key)
-                        for var in (self.app.state_var, self.app.opt_status_var)
-                        for key in _HELD_KEYS if var.get() == tr(key)]
+                state = self.app.state_var
+                held = [key for key in _HELD_KEYS if state.get() == tr(key)]
                 tr.set_language(code)
                 self.app.mode_var.set(conn_label(connection))
-                for var, key in held:
-                    var.set(tr(key))
+                for key in held:
+                    state.set(tr(key))
+                # Has placeholders, so it is recomputed rather than matched.
+                self.app.opt_status_var.set(self.app.optical_ready()[1])
                 self.app.rebuild_ui()
                 return
 
