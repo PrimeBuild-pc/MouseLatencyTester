@@ -10,14 +10,16 @@ from typing import TYPE_CHECKING
 from ..constants import MODE_PHOTON
 from ..database import run_mode
 from ..i18n import translator as tr
+from ..rtl import chart_text
 from ..stats import compute_stats, delta, fmt_delta, fmt_ms
-from ..theme import series_style, style_axes, style_figure
+from ..theme import chart_fonts, series_style, style_axes, style_figure
 from ..widgets import attach_tooltip, tree_with_scrollbar
 
 if TYPE_CHECKING:
     from ..app import LatencyTesterApp
 
 try:
+    import matplotlib
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
     from matplotlib.figure import Figure
     MATPLOTLIB = True
@@ -249,7 +251,7 @@ class CompareView(ttk.Frame):
             # interval, so a delta between them is not a like-for-like figure.
             self.status_var.set(tr("compare.mixed_modes"))
         elif len(series) >= 2:
-            self.status_var.set(f"{tr('compare.baseline')}: {baseline[1]}")
+            self.status_var.set(tr.line(f"{tr('compare.baseline')}: {baseline[1]}"))
         else:
             self.status_var.set(tr("compare.hint_one"))
 
@@ -296,16 +298,19 @@ class CompareView(ttk.Frame):
     def _draw(self, series: list[tuple]) -> None:
         palette = self.app.palette
         axes = self.axes
+        matplotlib.rcParams["font.family"] = chart_fonts(tr.language)
         axes.clear()
         chart = self._chart_key()
+        series = [(run, chart_text(label), values, stats)
+                  for run, label, values, stats in series]
 
         if chart == "samples":
             for index, (_run, label, values, _stats) in enumerate(series):
                 style = series_style(index, palette)
                 axes.plot(range(1, len(values) + 1), values, label=label,
                           linewidth=1.3, markersize=3.2, alpha=0.9, **style)
-            axes.set_xlabel(tr("compare.axis_sample"))
-            axes.set_ylabel(tr("compare.axis_latency"))
+            axes.set_xlabel(chart_text(tr("compare.axis_sample")))
+            axes.set_ylabel(chart_text(tr("compare.axis_latency")))
 
         elif chart == "box":
             plot = axes.boxplot(
@@ -321,7 +326,7 @@ class CompareView(ttk.Frame):
                     artist.set_color(palette.fg_muted)
             for flier in plot["fliers"]:
                 flier.set(markeredgecolor=palette.error, alpha=0.8)
-            axes.set_ylabel(tr("compare.axis_latency"))
+            axes.set_ylabel(chart_text(tr("compare.axis_latency")))
             axes.tick_params(axis="x", labelrotation=15)
 
         elif chart == "ecdf":
@@ -332,8 +337,8 @@ class CompareView(ttk.Frame):
                 axes.step(ordered, shares, where="post", label=label,
                           color=style["color"], linestyle=style["linestyle"],
                           linewidth=1.6)
-            axes.set_xlabel(tr("compare.axis_latency"))
-            axes.set_ylabel(tr("compare.axis_share"))
+            axes.set_xlabel(chart_text(tr("compare.axis_latency")))
+            axes.set_ylabel(chart_text(tr("compare.axis_share")))
 
         else:  # histogram
             for index, (_run, label, values, _stats) in enumerate(series):
@@ -341,10 +346,10 @@ class CompareView(ttk.Frame):
                 axes.hist(values, bins="auto", histtype="step", linewidth=1.6,
                           label=label, color=style["color"],
                           linestyle=style["linestyle"])
-            axes.set_xlabel(tr("compare.axis_latency"))
-            axes.set_ylabel(tr("compare.axis_count"))
+            axes.set_xlabel(chart_text(tr("compare.axis_latency")))
+            axes.set_ylabel(chart_text(tr("compare.axis_count")))
 
-        axes.set_title(tr(CHART_LABELS[chart]))
+        axes.set_title(chart_text(tr(CHART_LABELS[chart])))
         style_axes(axes, palette)
         if chart != "box":
             legend = axes.legend(fontsize=8, facecolor=palette.surface,

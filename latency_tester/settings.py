@@ -20,7 +20,7 @@ SETTINGS_FILE = "settings.json"
 DB_FILE = "latency_tester.db"
 
 DEFAULTS: dict[str, Any] = {
-    "language": "it",
+    "language": "",              # "" follows the system language
     "theme": "system",          # "system" | "light" | "dark"
     "last_device_id": None,
     "last_polling_rate": "1000",

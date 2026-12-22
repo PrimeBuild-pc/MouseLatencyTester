@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from .. import devices as hardware
 from ..i18n import translator as tr
+from ..rtl import mirror
 from ..widgets import attach_tooltip, form_row, tree_with_scrollbar
 
 if TYPE_CHECKING:
@@ -40,7 +41,7 @@ class DevicesView(ttk.Frame):
             show="headings", selectmode="browse")
         for key, label, width in (
             ("name", "devices.name", 170), ("manufacturer", "devices.manufacturer", 110),
-            ("model", "devices.model", 130), ("runs", "tab.sessions", 70),
+            ("model", "devices.model", 130), ("runs", "tab.sessions", 100),
         ):
             self.tree.heading(key, text=tr(label))
             self.tree.column(key, width=width,
@@ -152,6 +153,7 @@ class DevicesView(ttk.Frame):
         ttk.Button(row, text=tr("devices.detect"), style="Accent.TButton",
                    command=confirm).pack(side="right", padx=(0, 6))
 
+        mirror(dialog)
         dialog.grab_set()
         self.wait_window(dialog)
         return picked.get("mouse")

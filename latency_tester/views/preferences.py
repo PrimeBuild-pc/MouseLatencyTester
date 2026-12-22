@@ -16,7 +16,7 @@ from ..i18n import LANGUAGE_NAMES
 from ..i18n import translator as tr
 from ..protocol import PROTOCOL_VERSION
 from ..theme import THEMES
-from ..widgets import attach_tooltip, form_row
+from ..widgets import attach_tooltip, conn_label, conn_value, form_row
 
 if TYPE_CHECKING:
     from ..app import LatencyTesterApp
@@ -28,6 +28,11 @@ THEME_LABELS = {
     "light": "settings.theme_light",
     "dark": "settings.theme_dark",
 }
+
+
+_HELD_KEYS = ("state.ready", "state.timeout", "state.calib_failed",
+              "state.optical_timeout", "state.optical_error", "mode.short_photon",
+              "test.title", "photon.calibrating_state")
 
 
 class PreferencesView(ttk.Frame):
@@ -93,7 +98,17 @@ class PreferencesView(ttk.Frame):
         for code, name in LANGUAGE_NAMES.items():
             if name == chosen:
                 self.app.settings.set("language", code)
+                connection = conn_value(self.app.mode_var.get())
+                # Translated values that outlive the rebuild: remember their
+                # keys while the old language can still be matched.
+                state = self.app.state_var
+                held = [key for key in _HELD_KEYS if state.get() == tr(key)]
                 tr.set_language(code)
+                self.app.mode_var.set(conn_label(connection))
+                for key in held:
+                    state.set(tr(key))
+                # Has placeholders, so it is recomputed rather than matched.
+                self.app.opt_status_var.set(self.app.optical_ready()[1])
                 self.app.rebuild_ui()
                 return
 
@@ -283,11 +298,13 @@ class PreferencesView(ttk.Frame):
 
         database = self.app.db
         info = [
-            f"{database.path}",
-            f"schema v{database.schema_version} · protocol v{PROTOCOL_VERSION}",
-            f"{len(database.list_devices())} × {tr('tab.devices')} · "
-            f"{len(database.list_runs())} × {tr('tab.sessions')} "
-            f"({database.count_demo_runs()} demo)",
+            tr.ltr(database.path),
+            tr("settings.versions", schema=database.schema_version,
+               protocol=PROTOCOL_VERSION),
+            tr.line(
+                f"{len(database.list_devices())} × {tr('tab.devices')} · "
+                f"{len(database.list_runs())} × {tr('tab.sessions')} "
+                f"({tr('settings.demo_count', count=database.count_demo_runs())})"),
         ]
         for line in info:
             ttk.Label(box, text=line, style="Muted.TLabel",
@@ -348,11 +365,12 @@ class PreferencesView(ttk.Frame):
         from .. import SUPPORTED_FIRMWARE
 
         lines = [
-            f"{tr('app.title')} {__version__}",
-            f"{tr('conn.firmware')}: {SUPPORTED_FIRMWARE} "
-            f"(protocol v{PROTOCOL_VERSION})",
-            f"{tr('settings.language')}: {LANGUAGE_NAMES.get(tr.language, tr.language)}",
-            f"Config: {self.app.settings.path}",
+            tr.line(f"{tr('app.title')} {__version__}"),
+            tr.line(f"{tr('conn.firmware')}: {tr.ltr(SUPPORTED_FIRMWARE)} "
+                    f"({tr('settings.protocol', protocol=PROTOCOL_VERSION)})"),
+            tr.line(f"{tr('settings.language')}: "
+                    f"{LANGUAGE_NAMES.get(tr.language, tr.language)}"),
+            tr("settings.config", path=tr.ltr(self.app.settings.path)),
         ]
         for line in lines:
             ttk.Label(box, text=line, style="Muted.TLabel", wraplength=440,

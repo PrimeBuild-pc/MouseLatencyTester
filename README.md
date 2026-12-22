@@ -18,7 +18,7 @@
 
 <a href="pyproject.toml"><img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=plastic&amp;logo=python&amp;logoColor=white"></a>
 <a href="docs/installation_windows.md"><img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=plastic&amp;logo=windows&amp;logoColor=white"></a>
-<a href="#languages"><img alt="Eight UI languages" src="https://img.shields.io/badge/UI%20languages-8-a78bfa?style=plastic&amp;logo=googletranslate&amp;logoColor=white"></a>
+<a href="#languages"><img alt="Twenty UI languages" src="https://img.shields.io/badge/UI%20languages-20-a78bfa?style=plastic&amp;logo=googletranslate&amp;logoColor=white"></a>
 <a href="firmware"><img alt="Firmware 1.5" src="https://img.shields.io/badge/firmware-v1.5-fbbf24?style=plastic&amp;logo=arduino&amp;logoColor=white"></a>
 <a href="#hardware"><img alt="Hardware assembled and verified" src="https://img.shields.io/badge/hardware-assembled%20%26%20verified-4ade80?style=plastic"></a>
 
@@ -252,11 +252,14 @@ mixed with real measurements.
 
 <div align="center">
 
-🇬🇧 English &nbsp;·&nbsp; 🇮🇹 Italiano &nbsp;·&nbsp; 🇩🇪 Deutsch &nbsp;·&nbsp; 🇪🇸 Español &nbsp;·&nbsp; 🇫🇷 Français &nbsp;·&nbsp; 🇯🇵 日本語 &nbsp;·&nbsp; 🇷🇺 Русский &nbsp;·&nbsp; 🇨🇳 中文
+🇬🇧 English &nbsp;·&nbsp; 🇮🇹 Italiano &nbsp;·&nbsp; 🇩🇪 Deutsch &nbsp;·&nbsp; 🇪🇸 Español &nbsp;·&nbsp; 🇫🇷 Français &nbsp;·&nbsp; 🇯🇵 日本語 &nbsp;·&nbsp; 🇷🇺 Русский &nbsp;·&nbsp; 🇨🇳 简体中文 &nbsp;·&nbsp; 🇹🇼 繁體中文 &nbsp;·&nbsp;
+🇻🇳 Tiếng Việt &nbsp;·&nbsp; 🇮🇱 עברית &nbsp;·&nbsp; 🇰🇷 한국어 &nbsp;·&nbsp; 🇵🇱 Polski &nbsp;·&nbsp; 🇧🇷 Português (Brasil) &nbsp;·&nbsp; 🇹🇷 Türkçe &nbsp;·&nbsp;
+🇸🇦 العربية &nbsp;·&nbsp; 🇮🇩 Bahasa Indonesia &nbsp;·&nbsp; 🇮🇷 فارسی &nbsp;·&nbsp; 🇭🇺 Magyar &nbsp;·&nbsp; 🇺🇦 Українська
 
 </div>
 
-Switch under *Settings → Language*; the choice persists. Adding another is a single JSON file and
+Switch under *Settings → Language*; the choice persists. The first start
+follows the Windows display language; Hebrew, Arabic and Persian mirror the layout. Adding another is a single JSON file and
 **no Python at all** — see [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language).
 
 ### Documentation
@@ -309,7 +312,7 @@ saved profile automatically.
 <td valign="top">
 
 #### ⚙️ Settings
-Eight languages, light / dark / system theme, archive backup, demo mode and
+Twenty languages, light / dark / system theme, archive backup, demo mode and
 **one-click update**. Preferences persist.
 
 </td>

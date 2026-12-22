@@ -15,7 +15,10 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from pathlib import Path
+import locale
+import os
 from typing import Callable
 
 log = logging.getLogger(__name__)
@@ -26,14 +29,64 @@ LOCALES_DIR = Path(__file__).parent / "locales"
 #: Display names are written in their own language, as users expect to see them.
 LANGUAGE_NAMES = {
     "en": "English",
-    "it": "Italiano",
-    "de": "Deutsch",
-    "es": "Español",
-    "fr": "Français",
-    "ja": "日本語",
+    "vi": "Tiếng Việt",
+    "zh-TW": "繁體中文",
+    "zh": "简体中文",
     "ru": "Русский",
-    "zh": "中文",
+    "fr": "Français",
+    "de": "Deutsch",
+    "he": "עברית",
+    "ko": "한국어",
+    "es": "Español",
+    "ja": "日本語",
+    "pl": "Polski",
+    "pt-BR": "Português (Brasil)",
+    "tr": "Türkçe",
+    "ar": "العربية",
+    "id": "Bahasa Indonesia",
+    "it": "Italiano",
+    "fa": "فارسی",
+    "hu": "Magyar",
+    "uk": "Українська",
 }
+
+RTL_LANGUAGES = frozenset({"he", "ar", "fa"})
+#: Right-to-left embedding and its terminator.  Tk lays text out with a
+#: left-to-right base direction; without them punctuation ends up on the wrong
+#: side of a Hebrew or Arabic sentence.
+BIDI_MARKS = "\u202a\u202b\u202c"
+_RTL_CHARS = re.compile("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]")
+# A number and its unit must not swap places inside right-to-left text.
+_MEASURE = re.compile(r"(?<![A-Za-z0-9.,])\d+(?:[.,]\d+)*(?:[-\u2013]\d+)?"
+                      r"\s?(?:ms|\u00b5s|kHz|Hz|MB)(?![A-Za-z])")
+
+
+def match_language(tag: str) -> str:
+    """Map a system locale tag (``zh_HK``, ``pt-PT``, ``iw_IL``) to a code."""
+    parts = tag.split(".")[0].replace("_", "-").lower().split("-")
+    language = {"iw": "he", "in": "id"}.get(parts[0], parts[0])
+    if language == "zh":
+        traditional = "hant" in parts or (
+            "hans" not in parts and {"tw", "hk", "mo"} & set(parts))
+        return "zh-TW" if traditional else "zh"
+    if language == "pt":
+        return "pt-BR"
+    return language if language in LANGUAGE_NAMES else FALLBACK_LANGUAGE
+
+
+def system_language() -> str:
+    """The interface language of the operating system, or English."""
+    tag = None
+    try:
+        import ctypes
+        tag = locale.windows_locale.get(
+            ctypes.windll.kernel32.GetUserDefaultUILanguage())
+    except (AttributeError, OSError):       # not Windows
+        pass
+    tag = tag or next((os.environ[name] for name in
+                       ("LC_ALL", "LC_MESSAGES", "LANG")
+                       if os.environ.get(name)), "")
+    return match_language(tag)
 
 
 def _load_locales() -> dict[str, dict[str, str]]:
@@ -85,16 +138,34 @@ class Translator:
             for callback in list(self._observers):
                 callback(self._language)
 
+    @property
+    def is_rtl(self) -> bool:
+        return self._language in RTL_LANGUAGES
+
     def __call__(self, key: str, **params: object) -> str:
         text = (TRANSLATIONS.get(self._language, {}).get(key)
                 or TRANSLATIONS[FALLBACK_LANGUAGE].get(key)
                 or key)
         if params:
             try:
-                return text.format(**params)
+                text = text.format(**params)
             except (KeyError, IndexError, ValueError):
-                return text
-        return text
+                pass
+        return self.line(text)
+
+    def line(self, text: str) -> str:
+        """Set the direction of a translated or composed string (RTL only)."""
+        if not self.is_rtl:
+            return text
+        # Tk wraps without the embedding: the RLM keeps final punctuation in place.
+        return "\n".join(
+            "\u202b" + _MEASURE.sub("\u202a\\g<0>\u202c", line) + "\u200f\u202c"
+            if _RTL_CHARS.search(line) else line
+            for line in text.split("\n"))
+
+    def ltr(self, value: object) -> str:
+        """Keep a path, version or date left-to-right inside RTL text."""
+        return f"\u202a{value}\u202c" if self.is_rtl else str(value)
 
 
 #: Process-wide translator.  The app swaps its language from the settings tab.

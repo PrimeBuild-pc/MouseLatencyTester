@@ -10,8 +10,10 @@ from .. import export
 from ..constants import CONNECTION_MODES, MODE_LABELS, MODE_PHOTON, POLLING_RATES
 from ..database import run_as_metadata, run_mode
 from ..i18n import translator as tr
+from ..rtl import mirror
 from ..stats import compute_stats, fmt_ms
-from ..widgets import form_row, tree_with_scrollbar
+from ..widgets import (conn_label, conn_value, form_row,
+                       tree_with_scrollbar)
 
 if TYPE_CHECKING:
     from ..app import LatencyTesterApp
@@ -113,7 +115,7 @@ class SessionsView(ttk.Frame):
                     ("[DEMO] " if run["is_demo"] else "") + run["name"],
                     tr(MODE_LABELS.get(run_mode(run), "mode.probe_to_pc")),
                     run["polling_rate_hz"] or "",
-                    run["connection_mode"] or "",
+                    conn_label(run["connection_mode"] or ""),
                     run["dpi"] or "",
                     stats["n"],
                     fmt_ms(stats["median"]), fmt_ms(stats["mean"]),
@@ -140,6 +142,8 @@ class SessionsView(ttk.Frame):
         run = self.app.db.get_run(selected[0])
         stats = compute_stats(self.app.db.get_latencies(selected[0]))
         mode = run_mode(run)
+        light = f"{run['light_start']} → {run['light_end']}"
+        when = f"{run['started_at']} → {run['ended_at']}"
         lines = [
             f"{run['device_name']} — {run['name']}"
             + ("   [DEMO]" if run["is_demo"] else ""),
@@ -149,10 +153,10 @@ class SessionsView(ttk.Frame):
                f"   {tr('photon.threshold')}={run['optical_threshold']}"
                if mode == MODE_PHOTON else ""),
             f"{tr('live.polling')}: {run['polling_rate_hz'] or '—'}   "
-            f"{tr('live.connection_mode')}: {run['connection_mode'] or '—'}   "
+            f"{tr('live.connection_mode')}: {conn_label(run['connection_mode'] or '') or '—'}   "
             f"{tr('live.dpi')}: {run['dpi'] or '—'}   "
-            f"{tr('live.mouse_firmware')}: {run['mouse_firmware'] or '—'}   "
-            f"{tr('live.debounce')}: {run['debounce_setting'] or '—'}",
+            f"{tr('live.mouse_firmware')}: {tr.ltr(run['mouse_firmware'] or '—')}   "
+            f"{tr('live.debounce')}: {tr.ltr(run['debounce_setting'] or '—')}",
             f"N={stats['n']}  {tr('live.mean')}={fmt_ms(stats['mean'])}  "
             f"{tr('live.median')}={fmt_ms(stats['median'])}  "
             f"{tr('live.p95')}={fmt_ms(stats['p95'])}  "
@@ -162,14 +166,14 @@ class SessionsView(ttk.Frame):
             f"{tr('live.mad')}={fmt_ms(stats['mad'])}  "
             f"{tr('live.jitter')}={fmt_ms(stats['jitter'])}",
             f"{tr('live.calibration')}={run['calibration_us']} µs   "
-            f"Teensy={run['teensy_firmware'] or '—'}   "
-            f"{tr('live.light')}: {run['light_start']} → {run['light_end']}   "
-            f"{run['started_at']} → {run['ended_at']}",
+            f"{tr.ltr('Teensy=' + (run['teensy_firmware'] or '—'))}   "
+            f"{tr('live.light')}: {tr.ltr(light)}   "
+            f"{tr.ltr(when)}",
             f"{tr('live.notes')}: {run['notes'] or '—'}",
         ]
         self.details.configure(state="normal")
         self.details.delete("1.0", "end")
-        self.details.insert("1.0", "\n".join(lines))
+        self.details.insert("1.0", tr.line("\n".join(lines)), "rtl")
         self.details.configure(state="disabled")
 
     # --------------------------------------------------------------- actions --
@@ -246,7 +250,7 @@ class RunEditor(tk.Toplevel):
         self.run_id = run_id
         run = app.db.get_run(run_id)
 
-        self.title(f"{tr('sessions.edit')} — {run['name']}")
+        self.title(tr.line(f"{tr('sessions.edit')} — {run['name']}"))
         self.transient(parent.winfo_toplevel())
         self.resizable(True, False)
         self.configure(background=app.palette.bg)
@@ -263,7 +267,7 @@ class RunEditor(tk.Toplevel):
             "device": tk.StringVar(value=current_device["name"] if current_device else ""),
             "name": tk.StringVar(value=run["name"]),
             "polling_rate_hz": tk.StringVar(value=str(run["polling_rate_hz"] or "")),
-            "connection_mode": tk.StringVar(value=run["connection_mode"] or ""),
+            "connection_mode": tk.StringVar(value=conn_label(run["connection_mode"] or "")),
             "dpi": tk.StringVar(value=str(run["dpi"] or "")),
             "mouse_firmware": tk.StringVar(value=run["mouse_firmware"] or ""),
             "debounce_setting": tk.StringVar(value=run["debounce_setting"] or ""),
@@ -279,7 +283,7 @@ class RunEditor(tk.Toplevel):
                               values=POLLING_RATES))
         form_row(body, 3, tr("live.connection_mode"),
                  ttk.Combobox(body, textvariable=self.vars["connection_mode"],
-                              values=CONNECTION_MODES))
+                              values=[conn_label(v) for v in CONNECTION_MODES]))
         form_row(body, 4, tr("live.dpi"),
                  ttk.Entry(body, textvariable=self.vars["dpi"]))
         form_row(body, 5, tr("live.mouse_firmware"),
@@ -302,6 +306,7 @@ class RunEditor(tk.Toplevel):
         ttk.Button(buttons, text=tr("dlg.close"),
                    command=self.destroy).pack(side="right")
 
+        mirror(self)
         self.grab_set()
 
     def save(self) -> None:
@@ -310,7 +315,8 @@ class RunEditor(tk.Toplevel):
         metadata.update({
             "name": self.vars["name"].get().strip() or run["name"],
             "polling_rate_hz": _int_or_none(self.vars["polling_rate_hz"].get()),
-            "connection_mode": self.vars["connection_mode"].get().strip(),
+            "connection_mode": conn_value(
+                self.vars["connection_mode"].get().strip()),
             "dpi": _int_or_none(self.vars["dpi"].get()),
             "mouse_firmware": self.vars["mouse_firmware"].get().strip(),
             "debounce_setting": self.vars["debounce_setting"].get().strip(),
