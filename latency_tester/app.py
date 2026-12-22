@@ -157,7 +157,7 @@ class LatencyTesterApp:
         theme.apply(self.root, self.palette)
         ttk.Style(self.root).configure(
             "TNotebook", tabposition="ne" if tr.is_rtl else "nw")
-        self.root.title(f"{tr('app.title')} v{__version__}")
+        self.root.title(tr.line(f"{tr('app.title')} v{__version__}"))
         geometry = str(self.settings.get("window_geometry") or "")
         self.root.geometry(geometry if geometry else "1380x900")
         self.root.minsize(1024, 680)
@@ -225,7 +225,7 @@ class LatencyTesterApp:
                   style="Muted.TLabel").pack(side="left", padx=(16, 6))
         ttk.Label(bar, textvariable=self.firmware_var).pack(side="left")
 
-        ttk.Label(bar, text=f"{tr('conn.archive')}: {self.db.path}",
+        ttk.Label(bar, text=tr.line(f"{tr('conn.archive')}: {tr.ltr(self.db.path)}"),
                   style="Muted.TLabel").pack(side="right")
 
     def rebuild_ui(self) -> None:
@@ -329,7 +329,8 @@ class LatencyTesterApp:
             self.connection_var.set(tr("conn.demo"))
             self.connection_label.configure(style="Warn.TLabel")
         elif connected:
-            self.connection_var.set(f"{tr('conn.connected')} — {self.serial.port_name}")
+            self.connection_var.set(tr.line(
+                f"{tr('conn.connected')} — {tr.ltr(self.serial.port_name)}"))
             self.connection_label.configure(style="Ok.TLabel")
         else:
             self.connection_var.set(tr("conn.disconnected"))

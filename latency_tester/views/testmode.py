@@ -81,7 +81,7 @@ class OpticalCalibrationWindow:
 
         window = tk.Toplevel(root)
         self.window = window
-        window.title(f"{tr('app.title')} — {tr('photon.calibrate')}")
+        window.title(tr.line(f"{tr('app.title')} — {tr('photon.calibrate')}"))
         window.attributes("-fullscreen", True)
         window.attributes("-topmost", True)
         window.configure(background="#0b0b0b", cursor="none")
@@ -187,7 +187,7 @@ class TestModeOverlay:
 
         window = tk.Toplevel(root)
         self.window = window
-        window.title(f"{tr('app.title')} — {tr('test.title')}")
+        window.title(tr.line(f"{tr('app.title')} — {tr('test.title')}"))
         window.attributes("-fullscreen", True)
         window.attributes("-topmost", True)
         window.configure(cursor="none")
@@ -230,8 +230,8 @@ class TestModeOverlay:
         row = tk.Frame(inner)
         self.frame_children_rows = [row]
         row.pack(pady=30)
-        self.median = self._label(row, f"{tr('test.median')} —", 18, "bold", side="left")
-        self.p95 = self._label(row, f"{tr('test.p95')} —", 18, "bold", side="left")
+        self.median = self._label(row, tr.line(f"{tr('test.median')} —"), 18, "bold", side="left")
+        self.p95 = self._label(row, tr.line(f"{tr('test.p95')} —"), 18, "bold", side="left")
         self.count = self._label(row, f"N 0 / {target}", 18, "bold", side="left")
 
         self._label(inner, tr("test.exit"), 12, "normal", pady=(10, 0))
@@ -394,8 +394,10 @@ class TestModeOverlay:
         stats = compute_stats(values)
         try:
             self.value.configure(text=fmt_ms(values[-1]) if values else "—")
-            self.median.configure(text=f"{tr('test.median')} {fmt_ms(stats['median'])} ms")
-            self.p95.configure(text=f"{tr('test.p95')} {fmt_ms(stats['p95'])} ms")
+            self.median.configure(text=tr.line(
+                f"{tr('test.median')} {fmt_ms(stats['median'])} ms"))
+            self.p95.configure(text=tr.line(
+                f"{tr('test.p95')} {fmt_ms(stats['p95'])} ms"))
             self.count.configure(
                 text=f"N {self.app.test_sample_count()} / {self.target}")
         except tk.TclError:

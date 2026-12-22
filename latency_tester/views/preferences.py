@@ -297,12 +297,13 @@ class PreferencesView(ttk.Frame):
 
         database = self.app.db
         info = [
-            f"{database.path}",
+            tr.ltr(database.path),
             tr("settings.versions", schema=database.schema_version,
                protocol=PROTOCOL_VERSION),
-            f"{len(database.list_devices())} × {tr('tab.devices')} · "
-            f"{len(database.list_runs())} × {tr('tab.sessions')} "
-            f"({tr('settings.demo_count', count=database.count_demo_runs())})",
+            tr.line(
+                f"{len(database.list_devices())} × {tr('tab.devices')} · "
+                f"{len(database.list_runs())} × {tr('tab.sessions')} "
+                f"({tr('settings.demo_count', count=database.count_demo_runs())})"),
         ]
         for line in info:
             ttk.Label(box, text=line, style="Muted.TLabel",
@@ -363,11 +364,12 @@ class PreferencesView(ttk.Frame):
         from .. import SUPPORTED_FIRMWARE
 
         lines = [
-            f"{tr('app.title')} {__version__}",
-            f"{tr('conn.firmware')}: {SUPPORTED_FIRMWARE} "
-            f"({tr('settings.protocol', protocol=PROTOCOL_VERSION)})",
-            f"{tr('settings.language')}: {LANGUAGE_NAMES.get(tr.language, tr.language)}",
-            tr("settings.config", path=self.app.settings.path),
+            tr.line(f"{tr('app.title')} {__version__}"),
+            tr.line(f"{tr('conn.firmware')}: {tr.ltr(SUPPORTED_FIRMWARE)} "
+                    f"({tr('settings.protocol', protocol=PROTOCOL_VERSION)})"),
+            tr.line(f"{tr('settings.language')}: "
+                    f"{LANGUAGE_NAMES.get(tr.language, tr.language)}"),
+            tr("settings.config", path=tr.ltr(self.app.settings.path)),
         ]
         for line in lines:
             ttk.Label(box, text=line, style="Muted.TLabel", wraplength=440,

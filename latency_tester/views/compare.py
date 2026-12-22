@@ -251,7 +251,7 @@ class CompareView(ttk.Frame):
             # interval, so a delta between them is not a like-for-like figure.
             self.status_var.set(tr("compare.mixed_modes"))
         elif len(series) >= 2:
-            self.status_var.set(f"{tr('compare.baseline')}: {baseline[1]}")
+            self.status_var.set(tr.line(f"{tr('compare.baseline')}: {baseline[1]}"))
         else:
             self.status_var.set(tr("compare.hint_one"))
 

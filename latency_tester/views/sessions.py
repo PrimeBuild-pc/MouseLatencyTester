@@ -142,6 +142,8 @@ class SessionsView(ttk.Frame):
         run = self.app.db.get_run(selected[0])
         stats = compute_stats(self.app.db.get_latencies(selected[0]))
         mode = run_mode(run)
+        light = f"{run['light_start']} → {run['light_end']}"
+        when = f"{run['started_at']} → {run['ended_at']}"
         lines = [
             f"{run['device_name']} — {run['name']}"
             + ("   [DEMO]" if run["is_demo"] else ""),
@@ -153,8 +155,8 @@ class SessionsView(ttk.Frame):
             f"{tr('live.polling')}: {run['polling_rate_hz'] or '—'}   "
             f"{tr('live.connection_mode')}: {conn_label(run['connection_mode'] or '') or '—'}   "
             f"{tr('live.dpi')}: {run['dpi'] or '—'}   "
-            f"{tr('live.mouse_firmware')}: {run['mouse_firmware'] or '—'}   "
-            f"{tr('live.debounce')}: {run['debounce_setting'] or '—'}",
+            f"{tr('live.mouse_firmware')}: {tr.ltr(run['mouse_firmware'] or '—')}   "
+            f"{tr('live.debounce')}: {tr.ltr(run['debounce_setting'] or '—')}",
             f"N={stats['n']}  {tr('live.mean')}={fmt_ms(stats['mean'])}  "
             f"{tr('live.median')}={fmt_ms(stats['median'])}  "
             f"{tr('live.p95')}={fmt_ms(stats['p95'])}  "
@@ -164,14 +166,14 @@ class SessionsView(ttk.Frame):
             f"{tr('live.mad')}={fmt_ms(stats['mad'])}  "
             f"{tr('live.jitter')}={fmt_ms(stats['jitter'])}",
             f"{tr('live.calibration')}={run['calibration_us']} µs   "
-            f"Teensy={run['teensy_firmware'] or '—'}   "
-            f"{tr('live.light')}: {run['light_start']} → {run['light_end']}   "
-            f"{run['started_at']} → {run['ended_at']}",
+            f"{tr.ltr('Teensy=' + (run['teensy_firmware'] or '—'))}   "
+            f"{tr('live.light')}: {tr.ltr(light)}   "
+            f"{tr.ltr(when)}",
             f"{tr('live.notes')}: {run['notes'] or '—'}",
         ]
         self.details.configure(state="normal")
         self.details.delete("1.0", "end")
-        self.details.insert("1.0", "\n".join(lines), "rtl")
+        self.details.insert("1.0", tr.line("\n".join(lines)), "rtl")
         self.details.configure(state="disabled")
 
     # --------------------------------------------------------------- actions --
@@ -248,7 +250,7 @@ class RunEditor(tk.Toplevel):
         self.run_id = run_id
         run = app.db.get_run(run_id)
 
-        self.title(f"{tr('sessions.edit')} — {run['name']}")
+        self.title(tr.line(f"{tr('sessions.edit')} — {run['name']}"))
         self.transient(parent.winfo_toplevel())
         self.resizable(True, False)
         self.configure(background=app.palette.bg)

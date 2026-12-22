@@ -122,6 +122,17 @@ def test_system_locale_tags_map_to_shipped_languages(tag, code):
 
 def test_right_to_left_text_gets_embedding_marks_only_in_rtl_languages():
     translator = i18n.Translator("he")
-    assert translator("tab.devices").startswith(i18n.BIDI_MARKS[0])
+    assert translator("tab.devices").startswith("\u202b")
     translator.set_language("en")
     assert translator("tab.devices") == "Devices"
+
+
+def test_composed_right_to_left_text_keeps_values_left_to_right():
+    local = i18n.Translator("he")
+    label = local("test.median")
+    shown = local.line(f"{label} 7.577 ms")
+    assert shown == f"\u202b{label} \u202a7.577 ms\u202c\u202c"
+    assert local.ltr("v1.3") == "\u202av1.3\u202c"
+    local.set_language("en")
+    assert local.line("Median 7.577 ms") == "Median 7.577 ms"
+    assert local.ltr("v1.3") == "v1.3"

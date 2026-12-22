@@ -54,8 +54,11 @@ RTL_LANGUAGES = frozenset({"he", "ar", "fa"})
 #: Right-to-left embedding and its terminator.  Tk lays text out with a
 #: left-to-right base direction; without them punctuation ends up on the wrong
 #: side of a Hebrew or Arabic sentence.
-BIDI_MARKS = "\u202b\u202c"
+BIDI_MARKS = "\u202a\u202b\u202c"
 _RTL_CHARS = re.compile("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]")
+# A number and its unit must not swap places inside right-to-left text.
+_MEASURE = re.compile(r"(?<![A-Za-z0-9.,])\d+(?:[.,]\d+)*(?:[-\u2013]\d+)?"
+                      r"\s?(?:ms|\u00b5s|kHz|Hz|MB)(?![A-Za-z])")
 
 
 def match_language(tag: str) -> str:
@@ -148,11 +151,20 @@ class Translator:
                 text = text.format(**params)
             except (KeyError, IndexError, ValueError):
                 pass
-        if self.is_rtl:
-            text = "\n".join(
-                f"\u202b{line}\u202c" if _RTL_CHARS.search(line) else line
-                for line in text.split("\n"))
-        return text
+        return self.line(text)
+
+    def line(self, text: str) -> str:
+        """Set the direction of a translated or composed string (RTL only)."""
+        if not self.is_rtl:
+            return text
+        return "\n".join(
+            "\u202b" + _MEASURE.sub("\u202a\\g<0>\u202c", line) + "\u202c"
+            if _RTL_CHARS.search(line) else line
+            for line in text.split("\n"))
+
+    def ltr(self, value: object) -> str:
+        """Keep a path, version or date left-to-right inside RTL text."""
+        return f"\u202a{value}\u202c" if self.is_rtl else str(value)
 
 
 #: Process-wide translator.  The app swaps its language from the settings tab.
