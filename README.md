@@ -158,7 +158,8 @@ Flat <a href="docs/images/hardware/pcb-a1b-top.png">top</a> and <a href="docs/im
 A metal probe is clamped so that it touches a strip of copper tape on the mouse button at the exact
 instant the switch actuates. That contact closure is **t₀**, taken inside an interrupt on the Teensy.
 The mouse then sends its HID report, Windows delivers the click, and the dashboard answers the
-Teensy — **t₁**. The calibrated serial round-trip is subtracted from `t₁ − t₀`.
+Teensy — **t₁**. A calibrated serial offset is subtracted from `t₁ − t₀`
+([sequence diagram](#measurement-sequence)).
 
 The result covers switch debounce, the mouse's internal processing, the wireless or USB link, the
 polling interval and the OS input stack. It does **not** cover display or render latency.
@@ -542,6 +543,44 @@ graph LR
 This is the whole tester. There is no unwired component and nothing left to connect.
 
 </details>
+
+### Measurement sequence
+
+One Probe-to-PC sample. Both timestamps come from the **same clock**, the Teensy's `micros()`, so the PC
+and Teensy clocks never need to be synchronised.
+
+```mermaid
+sequenceDiagram
+    actor U as You and the mouse
+    participant T as Teensy 2.0
+    participant D as Dashboard (PC)
+    participant A as Archive (SQLite)
+
+    U->>T: Probe touches the tape on the button
+    Note over T: t0 = micros(), taken in the interrupt
+    U->>D: Mouse HID report reaches Windows
+    Note over D: Click noted to match it with the trigger<br/>(this PC time is not part of the result)
+    T->>D: TRIG
+    alt click seen
+        D->>T: H
+        Note over T: t1 = micros()<br/>latency = t1 - t0 - calibrated offset
+        T->>D: LAT (samples of 2 to 100 ms, others are dropped)
+        D->>D: Keep the raw sample, update the statistics
+    else no click within 1 s
+        D->>T: X
+        T->>D: ABORT (no sample)
+    end
+    U->>D: Save session
+    D->>A: Device and settings, calibration value, every raw sample
+    U->>D: Compare runs
+    A->>D: Raw samples
+    Note over D: Statistics computed from the raw samples,<br/>deltas in ms and % against a chosen baseline
+```
+
+The offset comes from **Calibrate**: the Teensy times 50 serial ping-pongs and stores half the average
+round-trip plus 250 µs (in practice the result sits close to 250 µs, see the
+[known quirk](docs/serial_protocol.md#6-calibration-sequence)). Before calibrating it is zero. Outliers are highlighted, never removed.
+[Probe-to-Photon](#probe-to-photon) takes `t₁` from the light sensor instead.
 
 <details>
 <summary><b>Bring-up — test in this order</b></summary>
